@@ -1,0 +1,13 @@
+import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { build } from 'esbuild';
+const url = process.env.SUPABASE_URL || '';
+const key = process.env.SUPABASE_PUBLISHABLE_KEY || '';
+if (key && !key.startsWith('sb_publishable_')) throw new Error('Use the Supabase publishable key, not a secret or service_role key.');
+if (Boolean(url) !== Boolean(key)) throw new Error('Set both SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY.');
+if (url && new URL(url).protocol !== 'https:') throw new Error('Supabase project URL must use HTTPS.');
+await rm('dist',{recursive:true,force:true});
+await mkdir('dist',{recursive:true});
+await cp('web','dist',{recursive:true});
+await writeFile('dist/config.js','window.ZETA_CONFIG='+JSON.stringify({url,key})+';\n');
+await build({entryPoints:['src/client.js'],bundle:true,minify:true,platform:'browser',format:'iife',outfile:'dist/client.js'});
+console.log(url?'Built with Supabase account support.':'Built in guest-only mode. Add Supabase variables to enable accounts.');
